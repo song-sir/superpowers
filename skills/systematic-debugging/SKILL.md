@@ -11,6 +11,15 @@ description: Use when encountering any bug, test failure, or unexpected behavior
 
 **Violating the letter of this process is violating the spirit of debugging.**
 
+## Before You Begin: Choose the Working Environment
+
+**Prerequisite:** Before Phase 1, invoke `superpowers:using-git-worktrees`.
+It checks the git environment and asks your human partner which
+environment — the current branch, a new branch, or an isolated worktree —
+subsequent debugging and fixes should happen in. Wait for their choice and
+prepare that environment. Do not investigate, instrument, or propose fixes
+until they have chosen; run the rest of this skill in that environment.
+
 ## The Iron Law
 
 ```

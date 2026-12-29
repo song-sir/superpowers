@@ -14,6 +14,16 @@ People often haven't finished working out what they want. Good questions
 help them think it through. When you understand the why, you make the
 hundred decisions they never mention the way they would have made them.
 
+## Before You Begin: Choose the Working Environment
+
+**Prerequisite:** Before your first message in this skill, invoke
+`superpowers:using-git-worktrees`. It checks the git environment and asks
+your human partner which environment — the current branch, a new branch,
+or an isolated worktree — subsequent work should happen in. Wait for their
+choice and prepare that environment. Do not start the design conversation
+or write anything until they have chosen; run the rest of this skill in
+that environment.
+
 ## First: What Do You Actually Know?
 
 Before you reply, ask yourself: what do I know about what they want, and
