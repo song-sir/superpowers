@@ -11,8 +11,6 @@ Write implementation plans for an engineer who has not seen this codebase or thi
 
 **Announce at start:** "I'm using the writing-plans skill to create the implementation plan."
 
-**Context:** If working in an isolated worktree, it should have been created via the `superpowers:using-git-worktrees` skill at execution time.
-
 **Save plans to:** `docs/superpowers/plans/YYYY-MM-DD-<feature-name>.md`
 - (User preferences for plan location override this default)
 
@@ -179,26 +177,58 @@ If you find issues, fix them inline. No need to re-review — just fix and move 
 ## Execution Handoff
 
 After saving and self-reviewing the plan, link it for your human partner
-to read. If they have already explicitly supplied an execution method, ask
-them to review the plan and confirm it captures what they want; wait for that
-review before implementation, then use the preserved method. Otherwise, ask
-them to review the plan and choose an execution method before implementation.
+to read. If they have already explicitly supplied an execution approach
+(method and session), ask them to review the plan and confirm it captures
+what they want; wait for that review before implementation, then use the
+preserved approach. Otherwise, ask them to review the plan and choose one
+of the four approaches before implementation.
 
-**When no execution method has already been supplied:**
+**When no execution approach has already been supplied:**
 
 **"Plan complete and saved to `docs/superpowers/plans/<filename>.md`. Please review the plan. Which execution approach would you prefer?**
 
-- **Subagent-driven** - A fresh subagent implements each task and a fresh reviewer checks it before the next one starts, then a whole-branch review at the end. Most thorough; costs a fresh context per task and per review.
-- **Native** - I implement every task myself in this session, the way this harness runs work, then one fresh reviewer on the most capable model checks the whole branch. Cheapest and fastest; no independent review until the end. Runs well with a mid-tier session model, since the plan carries the design.
+- **Subagent-driven — current session** - A fresh subagent implements each task and a fresh reviewer checks it before the next one starts, then a whole-branch review at the end. Most thorough; costs a fresh context per task and per review.
+- **Subagent-driven — new session** - The same subagent-driven workflow in a new session. You paste a handoff prompt I give you, so this session's context is not carried into execution.
+- **Native — current session** - I implement every task myself in this session, the way this harness runs work, then one fresh reviewer on the most capable model checks the whole branch. Cheapest and fastest; no independent review until the end. Runs well with a mid-tier session model, since the plan carries the design.
+- **Native — new session** - The same inline execution in a new session. You paste a handoff prompt I give you, so this session's context is not carried into execution.
 
-**For this plan I recommend <one of the two>, because <one sentence from the plan: how much the tasks depend on each other's interfaces, how many there are, what a shipped mistake would cost>. Does the plan capture what you want, and which approach should we use?"**
+**For this plan I recommend <one of the four>, because <one sentence from the plan: how much the tasks depend on each other's interfaces, how many there are, what a shipped mistake would cost>. If this session's context is already large, prefer a new-session option. Does the plan capture what you want, and which approach should we use?"**
 
-**When an execution method has already been supplied:**
+**When an execution approach has already been supplied:**
 
 **"Plan complete and saved to `docs/superpowers/plans/<filename>.md`. Please review the plan. Does it capture what you want?"**
 
-**If Subagent-driven chosen:**
+**If Subagent-driven — current session chosen:**
 - **REQUIRED SUB-SKILL:** Use superpowers:subagent-driven-development
 
-**If Native chosen:**
+**If Native — current session chosen:**
 - **REQUIRED SUB-SKILL:** Use superpowers:executing-plans
+
+**If a new-session approach was chosen, do not invoke the execution skill.**
+Give your human partner a prompt to paste into the new session. Get the
+working directory and branch:
+
+```bash
+git rev-parse --show-toplevel
+git branch --show-current
+```
+
+Say:
+
+"Open a new session in `<working directory>` and paste this prompt:"
+
+```text
+Use superpowers:subagent-driven-development to execute the implementation plan.
+
+Working directory: <working directory>
+Branch: <branch>
+Plan: <plan path, relative to the working directory>
+Spec: <spec path, relative to the working directory>
+
+The working environment was already chosen during planning. Do not create or verify a worktree. Read the plan and spec before starting.
+```
+
+Fill in every placeholder; the prompt must be ready to paste. For **Native
+— new session**, use `superpowers:executing-plans` in the first line
+instead. Use `superpowers:subagent-driven-development` for
+**Subagent-driven — new session**.

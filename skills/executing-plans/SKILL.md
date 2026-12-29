@@ -41,7 +41,7 @@ going. Deviating from the plan without a ledgered ruling is a decision made
 in secret.
 
 Four things stop you, and only these: an irreversible or destructive
-operation; a security-sensitive action; a side effect outside this worktree
+operation; a security-sensitive action; a side effect outside this workspace
 that norms say you ask about first (a merge, a push to a shared branch, a
 publish); and a plan so broken that every path forward is a guess. For
 those, stop and ask.
@@ -84,14 +84,14 @@ digraph process {
         "task-done: run tests, ledger the result; mark todo complete" [shape=box];
     }
 
-    "Setup: worktree, workspace + ledger, read plan + spec, pre-flight scan" [shape=box];
+    "Setup: workspace + ledger, read plan + spec, pre-flight scan" [shape=box];
     "More tasks remain?" [shape=diamond];
     "Final whole-branch review (fresh reviewer if you have one)" [shape=box];
     "Re-grade, then: Critical/Important → ONE fix pass, each fix RED→GREEN + green suite; Minor → ledger" [shape=box];
     "Final review clean: delete this plan's workspace" [shape=box];
     "Use superpowers:finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
 
-    "Setup: worktree, workspace + ledger, read plan + spec, pre-flight scan" -> "task-start: brief + BASE; read the brief";
+    "Setup: workspace + ledger, read plan + spec, pre-flight scan" -> "task-start: brief + BASE; read the brief";
     "task-start: brief + BASE; read the brief" -> "Work the steps in order: TDD, run every verification, read every output";
     "Work the steps in order: TDD, run every verification, read every output" -> "Step output matches plan's Expected?";
     "Step output matches plan's Expected?" -> "Plan wrong? Rule and ledger. Code wrong? systematic-debugging" [label="no"];
@@ -111,15 +111,14 @@ digraph process {
 
 ## Setup
 
-Ensure the work happens in an isolated workspace: use
-superpowers:using-git-worktrees to create one or verify the existing one.
-Never start implementation on a main/master branch without your human
-partner's explicit consent.
+Work in the environment chosen earlier or named in a handoff prompt; do
+not create or verify a worktree. Never start on main/master without your
+human partner's explicit consent. Handoff prompt? Check
+[session check](../subagent-driven-development/references/session-check.md).
 
 **Branch before your first edit.** Run `git branch --show-current`. If it
 prints `main` or `master`, create a branch for this plan before touching
-any file (a worktree via superpowers:using-git-worktrees, or at least
-`git switch -c <plan-file-basename>`), and make every commit there. This
+any file (`git switch -c <plan-file-basename>`), and make every commit there. This
 is not a stop: it needs no permission, so do it and keep going. Commit on
 main only when your human partner has said in so many words to work on
 main. "Execute the plan", "implement it" and "go ahead" are requests to do

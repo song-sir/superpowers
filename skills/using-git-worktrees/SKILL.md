@@ -124,7 +124,7 @@ If `START_HEAD=unborn` (git already initialized), skip `git init`. If the commit
 Report: "Already in isolated worktree at `<TOPLEVEL>` on branch `<BRANCH>`." For detached HEAD, say "(detached HEAD)".
 
 Ask your human partner: "Continue in this worktree?"
-- Yes: go to Step 2.
+- Yes: stay in this worktree and continue.
 - No: use your harness's worktree-exit tool if available. Otherwise return to the main checkout:
 
   ```bash
@@ -252,13 +252,13 @@ START_HEAD=$(git rev-parse HEAD)
 
 ### Native Worktree Tools (preferred)
 
-Look for a native worktree tool: `EnterWorktree`, `create_worktree`, `WorktreeCreate`, a `/worktree` command, or a `--worktree` flag. If you have one, use it (passing `<START_HEAD>` and `<NEW_BRANCH>` if the tool accepts a base ref and a branch name), then verify the base commit before Step 2.
+Look for a native worktree tool: `EnterWorktree`, `create_worktree`, `WorktreeCreate`, a `/worktree` command, or a `--worktree` flag. If you have one, use it (passing `<START_HEAD>` and `<NEW_BRANCH>` if the tool accepts a base ref and a branch name), then verify the base commit before starting work. If the tool accepts a target directory, place the worktree under `.worktrees/` at the project root and verify the directory is git-ignored.
 
 Native tools handle directory placement, branch creation, and cleanup automatically. Using `git worktree add` when you have a native tool creates phantom state your harness can't see or manage.
 
-**Work in the new worktree.** Some tools move your session into it (`EnterWorktree` does); others (`create_worktree`) leave you in your current checkout and return the new path. Run the base check below, Step 2, Step 3, and all of the work in that new worktree path, not in the checkout you started from.
+**Work in the new worktree.** Some tools move your session into it (`EnterWorktree` does); others (`create_worktree`) leave you in your current checkout and return the new path. Run the base check below and all of the work in that new worktree path, not in the checkout you started from.
 
-**Verify the base commit before Step 2.** Skip this check if `<START_HEAD>` is `unborn`. A native tool may start the new worktree from the remote default branch instead of `<START_HEAD>`, leaving behind local commits such as a just-written design doc or plan. Run this in the new worktree:
+**Verify the base commit before starting work.** Skip this check if `<START_HEAD>` is `unborn`. A native tool may start the new worktree from the remote default branch instead of `<START_HEAD>`, leaving behind local commits such as a just-written design doc or plan. Run this in the new worktree:
 
 ```bash
 if [ "$(git rev-parse HEAD)" != "<START_HEAD>" ]; then
@@ -270,7 +270,7 @@ if [ "$(git rev-parse HEAD)" != "<START_HEAD>" ]; then
 fi
 ```
 
-If it prints `DIVERGED:` (or `git merge --ff-only` fails), stop and ask your human partner which commit to build on before resetting anything. Otherwise continue to Step 2.
+If it prints `DIVERGED:` (or `git merge --ff-only` fails), stop and ask your human partner which commit to build on before resetting anything. Otherwise continue.
 
 Only proceed to the git fallback if you have no native worktree tool available.
 
@@ -278,38 +278,35 @@ Only proceed to the git fallback if you have no native worktree tool available.
 
 #### Directory Selection
 
-Follow this priority order. Explicit user preference always beats observed filesystem state.
-
-1. **Check your instructions for a declared worktree directory preference.** If the user has already specified one, use it without asking.
-
-2. **Check for an existing project-local worktree directory:**
-   ```bash
-   ls -d .worktrees 2>/dev/null     # Preferred (hidden)
-   ls -d worktrees 2>/dev/null      # Alternative
-   ```
-   If found, use it. If both exist, `.worktrees` wins.
-
-3. **If there is no other guidance available**, default to `.worktrees/` at the project root.
+**Use `.worktrees/` at the project root for every new worktree.** If no
+location was specified in your instructions, default to `.worktrees/` at the project root.
+Do not substitute `worktrees/` or another directory.
 
 #### Safety Verification (project-local directories only)
 
-Skip this check if the selected directory is outside the repository (for example, an external path declared in your instructions — `git check-ignore` exits 128 outside the repository).
-
-**MUST verify a project-local directory is ignored before creating the worktree** (substitute the project-local directory selected above, e.g. `.worktrees`):
+**MUST verify the worktree directory is git-ignored before creating the worktree** (substitute the project-local directory, e.g. `.worktrees`):
 
 ```bash
 git check-ignore -q "<project-local-worktree-dir>/"
 ```
 
-**If NOT ignored (exit 1):** Add to `.gitignore`, commit the change, then proceed.
+**If NOT ignored (exit 1):** Add `.worktrees/` to `.gitignore`, commit the change, then proceed:
+
+```bash
+grep -qxF '.worktrees/' .gitignore 2>/dev/null || printf '\n.worktrees/\n' >> .gitignore
+git add .gitignore
+git commit -m "Ignore worktree directory"
+```
 
 **Why critical:** Prevents accidentally committing worktree contents to repository.
 
 #### Create the Worktree
 
-Run this from the repository root. Set `LOCATION` to the selected directory (for example `.worktrees`) and `BRANCH_NAME` to `$NEW_BRANCH`.
+Run this from the repository root. Set `LOCATION` to `.worktrees` and `BRANCH_NAME` to `$NEW_BRANCH`.
 
 ```bash
+cd "$(git rev-parse --show-toplevel)"
+
 # Determine path based on chosen location
 worktree_path="$LOCATION/$BRANCH_NAME"
 
@@ -317,46 +314,13 @@ git worktree add "$worktree_path" -b "$BRANCH_NAME"
 cd "$worktree_path"
 ```
 
-**Sandbox fallback:** If `git worktree add` fails with a permission error (sandbox denial), tell the user the sandbox blocked worktree creation and you're working in the current directory instead. Then run setup and baseline tests in place.
+**Sandbox fallback:** If `git worktree add` fails with a permission error (sandbox denial), tell the user the sandbox blocked worktree creation and you're working in the current directory instead.
 
-## Step 2: Project Setup
-
-Auto-detect and run appropriate setup:
-
-```bash
-# Node.js
-if [ -f package.json ]; then npm install; fi
-
-# Rust
-if [ -f Cargo.toml ]; then cargo build; fi
-
-# Python
-if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-if [ -f poetry.lock ] || grep -q '\[tool\.poetry\]' pyproject.toml 2>/dev/null; then poetry install; fi
-
-# Go
-if [ -f go.mod ]; then go mod download; fi
-```
-
-## Step 3: Verify Clean Baseline
-
-Run tests to ensure workspace starts clean:
-
-```bash
-# Use project-appropriate command
-npm test / cargo test / pytest / go test ./...
-```
-
-**If tests fail:** Report failures, ask whether to proceed or investigate.
-
-**If tests pass:** Report ready.
-
-### Report
+## Report
 
 ```
 Workspace ready at <full-path>
 Branch: <branch-name>
-Tests passing (<N> tests, 0 failures)
 Ready to implement <feature-name>
 ```
 
@@ -377,14 +341,9 @@ Ready to implement <feature-name>
 | Fetch failed / no upstream | Tell partner; do not guess |
 | Native worktree tool available | Creating an Isolated Worktree → Native Worktree Tools |
 | No native tool | Creating an Isolated Worktree → Git Worktree Fallback |
-| `.worktrees/` exists | Use it (verify ignored) |
-| `worktrees/` exists | Use it (verify ignored) |
-| Both exist | Use `.worktrees/` |
-| Neither exists | Check instruction file, then default `.worktrees/` |
-| Directory not ignored | Add to .gitignore + commit |
+| New worktree location | `.worktrees/` at the project root |
+| Directory not ignored | Add `.worktrees/` to `.gitignore` + commit |
 | Permission error on create | Sandbox fallback, work in place |
-| Tests fail during baseline | Report failures + ask |
-| No package.json/Cargo.toml | Skip dependency install |
 | Plan touches multiple repos | Create a matching worktree in each repo, same branch name |
 
 ## Common Rationalizations
@@ -399,5 +358,4 @@ Ready to implement <feature-name>
 | "Fetch failed, I'll assume we're up to date" | Say the remote state is unknown and ask. Do not offer a pull option. |
 | "`git worktree add` is quicker than hunting for a native tool" | A native tool (e.g. `EnterWorktree`) owns placement, branching, and cleanup. Bypassing it is the #1 mistake — it creates phantom state your harness can't see or manage. |
 | "The worktree directory is surely ignored already" | Run `git check-ignore`. An unignored worktree directory commits the whole tree into the repo. |
-| "Any directory name works" | Explicit instructions beat an existing project-local directory, which beats the `.worktrees/` default. |
-| "The workspace is fresh — baseline tests can wait" | A dirty baseline makes every later failure ambiguous. Run the tests now; proceeding past failures is your human partner's call. |
+| "Any directory name works" | New worktrees go under `.worktrees/` at the project root. Do not substitute `worktrees/` or another directory. |
